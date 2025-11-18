@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SORICH TABLE WATER SYSTEM</title>
+<style>
+body { margin:0; font-family:Arial,sans-serif; background:linear-gradient(to bottom,#cceeff,#fff); transition:0.5s;}
+header {text-align:center;font-size:26px;font-weight:bold;color:#0066cc;padding:20px;}
+.time {text-align:center;font-size:14px;color:#333;margin-bottom:20px;}
+.container {width:90%;margin:auto;}
+button {margin:5px;padding:10px 15px;font-size:14px;border:none;border-radius:5px;cursor:pointer;transition:0.3s;}
+button:hover {background:#0066cc;color:#fff;}
+.stat-boxes {display:flex;gap:20px;flex-wrap:wrap;margin-bottom:20px;}
+.stat-box {flex:1;min-width:120px;background:#f0f8ff;padding:15px;border-radius:8px;text-align:center;font-weight:bold;color:#0066cc;}
+table {width:100%;border-collapse:collapse;margin-bottom:15px;}
+th,td {border:1px solid #0066cc;padding:8px;text-align:center;}
+th {background:#cceeff;}
+input, select {padding:5px;margin:3px;}
+.section {margin-bottom:30px;}
+body.dark-mode {background:#001f3f;color:#fff;}
+body.dark-mode table th, body.dark-mode table td {border-color:#fff;}
+body.dark-mode th {background-color:#003366;}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<header>SORICH TABLE WATER — DRINK IT. LOVE IT</header>
+<div class="time" id="liveTime"></div>
+<div class="container">
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="section">
+<h2>Login</h2>
+<label>Username: <input type="text" id="username"></label><br>
+<label>Password: <input type="password" id="password"></label><br><br>
+<button onclick="login()">Login</button>
+</div>
+
+<!-- DASHBOARD ENTRY -->
+<div id="enterDashboardPage" class="section" style="display:none;">
+<h2>Welcome to SORICH TABLE WATER SYSTEM</h2>
+<button onclick="showSection('dashboardPage')">Enter Dashboard</button>
+<button onclick="logout()">Logout</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboardPage" class="section" style="display:none;">
+<h2>Main Dashboard</h2>
+<div class="stat-boxes">
+<div class="stat-box">💰 Total Sales: ₦<span id="totalSales">0</span></div>
+<div class="stat-box">✅ Total Paid: ₦<span id="totalPaid">0</span></div>
+<div class="stat-box">💲 Expenses: ₦<span id="expenses">0</span></div>
+<div class="stat-box">❌ Debts: ₦<span id="debts">0</span></div>
+<div class="stat-box">📈 Avg Unit Price: ₦<span id="avgUnitPrice">0</span></div>
+</div>
+
+<div class="dashboard-buttons">
+<button onclick="showSection('salesPage')">🛒 Sales</button>
+<button onclick="showSection('debtorsPage')">💳 Debtors</button>
+<button onclick="showSection('expensesPage')">💰 Expenses</button>
+<button onclick="endOfDay()">📅 End of Day</button>
+<button onclick="showSection('dailyRecordsPage')">📋 Daily Records</button>
+<button onclick="showSection('chartsPage')">📊 Charts</button>
+<button onclick="settingsPage()">⚙ Settings</button>
+<button onclick="logout()">Logout</button>
+</div>
+</div>
+
+<!-- SALES PAGE -->
+<div id="salesPage" class="section" style="display:none;">
+<h2>Sales</h2>
+<label>Customer: <input type="text" id="saleCustomer" placeholder="New or select customer" oninput="prefillOwing()"></label>
+<label>Qty: <input type="number" id="saleQty" value="10"></label>
+<label>Total Amount: <input type="number" id="saleTotal" value="2500"></label>
+<label>Amount Paid: <input type="number" id="salePaid" value="2000"></label>
+<p>Unit Price: ₦<span id="saleUnitPrice">0</span> | Owing: ₦<span id="saleOwing">0</span></p>
+<button onclick="addSale()">Add Sale</button>
+<button onclick="printInvoice()">Print Invoice</button>
+<button onclick="backToDashboard()">Back to Dashboard</button>
+
+<h4>Live Summary:</h4>
+<p>Total Qty: <span id="sumQty">0</span> | Total Amount: ₦<span id="sumTotal">0</span> | Total Paid: ₦<span id="sumPaid">0</span> | Total Owing: ₦<span id="sumOwing">0</span> | Avg Unit Price: ₦<span id="avgPrice">0</span></p>
+
+<table id="salesTable">
+<tr><th>Customer</th><th>Qty</th><th>Total</th><th>Unit Price</th><th>Paid</th><th>Owing</th><th>🖨</th></tr>
+</table>
+</div>
+
+<!-- DEBTORS PAGE -->
+<div id="debtorsPage" class="section" style="display:none;">
+<h2>Debtors</h2>
+<table id="debtorsTable">
+<tr><th>Customer</th><th>Total Owed</th><th>Amount Paid</th><th>Balance</th><th>Status</th><th>Pay Now</th></tr>
+</table>
+<button onclick="backToDashboard()">Back to Dashboard</button>
+</div>
+
+<!-- EXPENSES PAGE -->
+<div id="expensesPage" class="section" style="display:none;">
+<h2>Expenses & Profit</h2>
+<label>Type: <input type="text" id="expenseType"></label>
+<label>Description: <input type="text" id="expenseDesc"></label>
+<label>Amount: <input type="number" id="expenseAmount"></label>
+<label>Paid To: <input type="text" id="expensePaidTo"></label>
+<button onclick="addExpense()">Add Expense</button>
+<button onclick="backToDashboard()">Back to Dashboard</button>
+
+<h4>Expenses Table:</h4>
+<table id="expensesTable">
+<tr><th>Type</th><th>Description</th><th>Amount</th><th>Paid To</th><th>Date</th></tr>
+</table>
+<p>Total Sales: ₦<span id="expenseTotalSales">0</span> | Total Expenses: ₦<span id="expenseTotal">0</span> | Profit: ₦<span id="expenseProfit">0</span></p>
+</div>
+
+<!-- DAILY RECORDS PAGE -->
+<div id="dailyRecordsPage" class="section" style="display:none;">
+<h2>Daily Records</h2>
+<label>From: <input type="date" id="fromDate"></label>
+<label>To: <input type="date" id="toDate"></label>
+<button onclick="filterDailyRecords()">Filter</button>
+<button onclick="clearFilter()">Clear Filter</button>
+
+<table id="dailyTable">
+<tr>
+<th>Date</th>
+<th>Total Sales</th>
+<th>Total Expenses</th>
+<th>Net Balance</th>
+<th>Avg Unit Price</th>
+<th>View</th>
+<th>Clear</th>
+</tr>
+</table>
+<button onclick="backToDashboard()">Back to Dashboard</button>
+</div>
+
+<!-- SETTINGS PAGE -->
+<div id="settingsPage" class="section" style="display:none;">
+<h2>Settings</h2>
+<label>Dark Mode: <input type="checkbox" id="darkModeToggle" onchange="toggleDarkMode()"></label><br>
+<label>Invoice Copies: <input type="number" id="invoiceCopies" value="4"></label><br><br>
+<button onclick="backToDashboard()">Back to Dashboard</button>
+</div>
+
+<script>
+// ====== VARIABLES ======
+let salesData = [];
+let debtData = [];
+let expenseData = [];
+let dailyData = [];
+let invoiceNumber = 1;
+
+// ====== TIME ======
+function updateTime(){ document.getElementById('liveTime').innerText=new Date().toLocaleString(); }
+setInterval(updateTime,1000); updateTime();
+
+// ====== LOGIN ======
+let loginCredentials = {username:'admin', password:'admin'};
+function login(){ 
+  const u=document.getElementById('username').value; 
+  const p=document.getElementById('password').value;
+  if(u===loginCredentials.username && p===loginCredentials.password){ showSection('enterDashboardPage'); } 
+  else alert('Invalid credentials');
+}
+function logout(){ location.reload(); }
+function showSection(id){
+  ['loginPage','enterDashboardPage','dashboardPage','salesPage','debtorsPage','expensesPage','dailyRecordsPage','settingsPage']
+  .forEach(s=>document.getElementById(s).style.display='none');
+  document.getElementById(id).style.display='block';
+}
+function backToDashboard(){ showSection('dashboardPage'); }
+
+// ====== FETCH HELPERS ======
+async function fetchSales(){ 
+  try { const res = await fetch('http://localhost:3000/sales'); salesData = await res.json(); renderSalesTable(); } 
+  catch(e){ console.error('Fetch sales failed', e); } 
+}
+async function fetchDebtors(){ 
+  try { const res = await fetch('http://localhost:3000/debtors'); debtData = await res.json(); renderDebtors(); } 
+  catch(e){ console.error('Fetch debtors failed', e); } 
+}
+async function fetchExpenses(){ 
+  try { const res = await fetch('http://localhost:3000/expenses'); expenseData = await res.json(); renderExpenses(); } 
+  catch(e){ console.error('Fetch expenses failed', e); } 
+}
+async function fetchDaily(){ 
+  try { const res = await fetch('http://localhost:3000/daily'); dailyData = await res.json(); renderDailyRecords(); } 
+  catch(e){ console.error('Fetch daily records failed', e); } 
+}
+
+// ====== SALES CALC ======
+const saleQty=document.getElementById('saleQty'), saleTotal=document.getElementById('saleTotal'), salePaid=document.getElementById('salePaid');
+function updateSaleCalc(){
+  const q=parseFloat(saleQty.value)||0, t=parseFloat(saleTotal.value)||0, p=parseFloat(salePaid.value)||0;
+  document.getElementById('saleUnitPrice').innerText=q?(t/q).toFixed(2):0;
+  document.getElementById('saleOwing').innerText=(t-p).toFixed(2);
+}
+[saleQty,saleTotal,salePaid].forEach(e=>e.addEventListener('input',updateSaleCalc)); updateSaleCalc();
+
+// ====== ADD SALE ======
+async function addSale(){
+  const customer=document.getElementById('saleCustomer').value||'Unknown';
+  const qty=parseFloat(saleQty.value)||0, total=parseFloat(saleTotal.value)||0, paid=parseFloat(salePaid.value)||0;
+  const unit=qty?(total/qty).toFixed(2):0, owing=(total-paid).toFixed(2);
+
+  // Update debt data automatically
+  let debtor = debtData.find(d=>d.customer===customer);
+  if(!debtor){
+    debtor = { id: Date.now(), customer, totalPaid: 0, owing: 0 };
+    debtData.push(debtor);
+    await fetch('http://localhost:3000/debtors',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(debtor)});
+  }
+  debtor.owing += (total-paid);
+  await fetch(`http://localhost:3000/debtors/${debtor.id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(debtor)});
+
+  const saleObj = {id: Date.now(), customer, qty, total, unit:parseFloat(unit), paid, owing:parseFloat(owing), date: new Date().toLocaleDateString()};
+  await fetch('http://localhost:3000/sales',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(saleObj)});
+
+  await fetchSales(); await fetchDebtors();
+  document.getElementById('saleCustomer').value=''; saleQty.value=10; saleTotal.value=2500; salePaid.value=2000; updateSaleCalc();
+}
+
+// ====== RENDER SALES TABLE ======
+function renderSalesTable(){
+  const table=document.getElementById('salesTable');
+  table.innerHTML='<tr><th>Customer</th><th>Qty</th><th>Total</th><th>Unit Price</th><th>Paid</th><th>Owing</th><th>🖨</th></tr>';
+  let sumQty=0,sumTotal=0,sumPaid=0,sumOwing=0, unitSum=0;
+  salesData.forEach(s=>{
+    const row=table.insertRow();
+    row.insertCell(0).innerText=s.customer;
+    row.insertCell(1).innerText=s.qty;
+    row.insertCell(2).innerText=s.total;
+    row.insertCell(3).innerText=s.unit;
+    row.insertCell(4).innerText=s.paid;
+    row.insertCell(5).innerText=s.owing;
+    const btn=document.createElement('button'); btn.innerText='Print'; btn.onclick=()=>printInvoice(s); row.insertCell(6).appendChild(btn);
+    sumQty+=s.qty; sumTotal+=s.total; sumPaid+=s.paid; sumOwing+=s.owing; unitSum+=s.unit;
+  });
+  const avgUnit = salesData.length ? (unitSum/salesData.length).toFixed(2) : 0;
+  document.getElementById('sumQty').innerText=sumQty;
+  document.getElementById('sumTotal').innerText=sumTotal;
+  document.getElementById('sumPaid').innerText=sumPaid;
+  document.getElementById('sumOwing').innerText=sumOwing;
+  document.getElementById('avgPrice').innerText=avgUnit;
+  document.getElementById('totalSales').innerText=sumTotal;
+  document.getElementById('totalPaid').innerText=sumPaid;
+}
+
+// ====== DEBTORS ======
+function renderDebtors(){
+  const table=document.getElementById('debtorsTable');
+  table.innerHTML='<tr><th>Customer</th><th>Total Owed</th><th>Amount Paid</th><th>Balance</th><th>Status</th><th>Pay Now</th></tr>';
+  debtData.forEach(d=>{
+    const row=table.insertRow();
+    row.insertCell(0).innerText=d.customer;
+    row.insertCell(1).innerText=(d.owing+d.totalPaid).toFixed(2);
+    row.insertCell(2).innerText=d.totalPaid.toFixed(2);
+    row.insertCell(3).innerText=d.owing.toFixed(2);
+    row.insertCell(4).innerText=d.owing>0?'❌':'✅';
+    const btn=document.createElement('button'); btn.innerText='Pay'; 
+    btn.onclick=async ()=>{
+      const payment = parseFloat(prompt('Enter payment amount',d.owing))||0;
+      d.owing -= payment; d.totalPaid += payment;
+      await fetch(`http://localhost:3000/debtors/${d.id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(d)});
+      await fetchDebtors(); await fetchSales();
+    };
+    row.insertCell(5).appendChild(btn);
+  });
+}
+
+// ====== EXPENSES ======
+async function addExpense(){
+  const type=document.getElementById('expenseType').value||'General';
+  const desc=document.getElementById('expenseDesc').value||'No description';
+  const amount=parseFloat(document.getElementById('expenseAmount').value)||0;
+  const paidTo=document.getElementById('expensePaidTo').value||'Unknown';
+  const date=new Date().toLocaleString();
+  const expenseObj = {id: Date.now(), type, desc, amount, paidTo, date};
+  await fetch('http://localhost:3000/expenses',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(expenseObj)});
+  await fetchExpenses();
+}
+
+function renderExpenses(){
+  const table=document.getElementById('expensesTable');
+  table.innerHTML='<tr><th>Type</th><th>Description</th><th>Amount</th><th>Paid To</th><th>Date</th></tr>';
+  let totalExpense=0;
+  expenseData.forEach(e=>{
+    const row=table.insertRow();
+    row.insertCell(0).innerText=e.type;
+    row.insertCell(1).innerText=e.desc;
+    row.insertCell(2).innerText=e.amount;
+    row.insertCell(3).innerText=e.paidTo;
+    row.insertCell(4).innerText=e.date;
+    totalExpense+=e.amount;
+  });
+  document.getElementById('expenses').innerText=totalExpense;
+  const totalSales = salesData.reduce((acc,s)=>acc+s.total,0);
+  document.getElementById('expenseTotalSales').innerText=totalSales;
+  document.getElementById('expenseTotal').innerText=totalExpense;
+  document.getElementById('expenseProfit').innerText=(totalSales-totalExpense).toFixed(2);
+}
+
+// ====== END OF DAY ======
+async function endOfDay() {
+  if (!confirm("Close day and archive sales/expenses?")) return;
+  const totalSales = salesData.reduce((a,b)=>a+b.total,0);
+  const totalExpenses = expenseData.reduce((a,b)=>a+b.amount,0);
+  const netBalance = totalSales-totalExpenses;
+  const avgUnitPrice = salesData.length?(salesData.reduce((a,b)=>a+b.unit,0)/salesData.length).toFixed(2):0;
+  const date = new Date().toLocaleDateString();
+  const dailyRecord = {date, totalSales, totalExpenses, netBalance, avgUnitPrice, sales:salesData, expenses:expenseData};
+  await fetch('http://localhost:3000/daily',{method:'POST',headers:{'Content-Type':'application/json'}, body:JSON.stringify(dailyRecord)});
+  
+  for(const s of salesData) await fetch(`http://localhost:3000/sales/${s.id}`, { method:'DELETE' });
+  for(const e of expenseData) await fetch(`http://localhost:3000/expenses/${e.id}`, { method:'DELETE' });
+
+  await fetchSales(); await fetchExpenses(); await fetchDaily();
+  alert("End of day completed.");
+}
+
+// ====== PRINT INVOICE MULTIPLE COPIES ======
+function printInvoice(sale=null){
+  const saleToPrint = sale || salesData[salesData.length-1];
+  const copies = parseInt(document.getElementById('invoiceCopies').value)||4;
+  const { customer, qty, total, unit, paid, owing, date } = saleToPrint;
+  for(let i=0;i<copies;i++){
+    const doc = new jspdf.jsPDF();
+    doc.setFontSize(14);
+    doc.text(`SORICH TABLE WATER`, 10, 10);
+    doc.setFontSize(12);
+    doc.text(`Invoice Date: ${date}`, 10, 20);
+    doc.text(`Customer: ${customer}`, 10, 30);
+    doc.text(`Qty: ${qty}  Unit Price: ₦${unit}`, 10, 40);
+    doc.text(`Total: ₦${total}  Paid: ₦${paid}  Owing: ₦${owing}`, 10, 50);
+    doc.text(`Copy ${i+1}`, 10, 60);
+    doc.save(`Invoice_${customer}_${date}_copy${i+1}.pdf`);
+  }
+}
+
+// ====== INIT ======
+fetchSales(); fetchDebtors(); fetchExpenses(); fetchDaily();
+</script>
+</body>
+</html>
